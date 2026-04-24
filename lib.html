@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Library Management System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background:linear-gradient(to right,#4facfe,#00f2fe);padding:20px}
+.container{max-width:1200px;background:#fff;margin:auto;padding:25px;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+h1{text-align:center;margin-bottom:20px}
+.section-title{background:#4facfe;color:#fff;padding:8px 12px;border-radius:8px;margin:20px 0 10px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+.input-group{display:flex;flex-direction:column}
+label{font-weight:500;margin-bottom:5px}
+input{padding:8px;border-radius:8px;border:1px solid #ccc}
+button{padding:10px;border-radius:10px;border:none;background:linear-gradient(to right,#43e97b,#38f9d7);font-weight:600;cursor:pointer}
+.search-area{display:flex;gap:10px;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+thead{background:#4facfe;color:#fff}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #eee}
+tr:hover{background:#f2f9ff}
+.fine{color:red;font-weight:bold}
+.location-box{margin-top:5px;font-size:14px}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>📚 Library Management System</h1>
+
+<!-- BOOK CATALOG -->
+<div class="section-title">Book Catalog</div>
+
+<div class="form-grid">
+    <div class="input-group"><label>Book Name</label><input id="catBook"></div>
+    <div class="input-group"><label>Section</label><input id="catSection"></div>
+    <div class="input-group"><label>Rack</label><input id="catRack"></div>
+    <div class="input-group"><label>Shelf</label><input id="catShelf"></div>
+</div>
+
+<button onclick="addBook()">➕ Add Book</button>
+
+<div class="sea1rch-area">
+    <input id="searchInput" placeholder="Search book name">
+    <button onclick="searchBook()">Search</button>
+</div>
+
+<table id="catalogTable">
+<thead>
+<tr><th>Book</th><th>Section</th><th>Rack</th><th>Shelf</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<!-- ISSUE SECTION -->
+<div class="section-title">Issue Book</div>
+
+<div class="form-grid">
+    <div class="input-group"><label>Student Name</label><input id="studentName"></div>
+    <div class="input-group"><label>Student ID</label><input id="studentId"></div>
+    <div class="input-group"><label>Book Name</label>
+        <input id="issueBookInput" oninput="showLocation()">
+    </div>
+    <div class="input-group"><label>Issue Date</label><input type="date" id="issueDate"></div>
+    <div class="input-group"><label>Due Date</label><input type="date" id="dueDate"></div>
+    <div class="input-group"><label>Returned Date (Optional)</label><input type="date" id="returnedDate"></div>
+</div>
+
+<div class="location-box" id="bookLocation">📍 Book Location: -</div>
+
+<button onclick="issueBookToStudent()">📤 Issue Book</button>
+
+<table>
+<thead>
+<tr>
+<th>Student</th><th>ID</th><th>Book</th>
+<th>Location</th><th>Issue</th><th>Due</th><th>Returned</th><th>Fine ₹</th>
+</tr>
+</thead>
+<tbody id="issueTable"></tbody>
+</table>
+</div>
+
+<script>
+let catalog = [];
+
+// ADD BOOK
+function addBook(){
+    let book = document.getElementById("catBook").value.trim();
+    let sec = catSection.value.trim();
+    let rack = catRack.value.trim();
+    let shelf = catShelf.value.trim();
+
+    if(!book||!sec||!rack||!shelf){alert("Fill all book details");return;}
+
+    catalog.push({book,sec,rack,shelf});
+
+    let row = catalogTable.tBodies[0].insertRow();
+    row.innerHTML = `<td>${book}</td><td>${sec}</td><td>${rack}</td><td>${shelf}</td>`;
+
+    document.querySelectorAll("#catBook,#catSection,#catRack,#catShelf").forEach(i=>i.value="");
+}
+
+// SEARCH
+function searchBook(){
+    let filter = searchInput.value.toUpperCase();
+    document.querySelectorAll("#catalogTable tbody tr").forEach(r=>{
+        r.style.display = r.cells[0].innerText.toUpperCase().includes(filter) ? "" : "none";
+    });
+}
+
+// SHOW LOCATION
+function showLocation(){
+    let name = document.getElementById("issueBookInput").value.toUpperCase();
+    let found = catalog.find(b=>b.book.toUpperCase()===name);
+    document.getElementById("bookLocation").innerText = found
+        ? `📍 Book Location: ${found.sec} | Rack ${found.rack} | Shelf ${found.shelf}`
+        : "📍 Book Location: Not Available";
+}
+
+// ISSUE BOOK (FIXED)
+function issueBookToStudent(){
+    let sname = document.getElementById("studentName").value;
+    let sid = document.getElementById("studentId").value;
+    let book = document.getElementById("issueBookInput").value.trim();
+    let issue = document.getElementById("issueDate").value;
+    let due = document.getElementById("dueDate").value;
+    let ret = document.getElementById("returnedDate").value;
+
+    if(!sname||!sid||!book||!issue||!due){
+        alert("Fill all required details");
+        return;
+    }
+
+    let found = catalog.find(b=>b.book.toUpperCase()===book.toUpperCase());
+    if(!found){alert("Book not in catalog");return;}
+
+    let fine = 0;
+    if(ret){
+        let days = Math.floor((new Date(ret)-new Date(due))/(1000*60*60*24));
+        fine = days>0?days*5:0;6
+    }
+
+    let row = issueTable.insertRow();
+    row.innerHTML = `
+    <td>${sname}</td>
+    <td>${sid}</td>
+    <td>${book}</td>
+    <td>${found.sec} | R${found.rack} | S${found.shelf}</td>
+    <td>${issue}</td>
+    <td>${due}</td>
+    <td>${ret||"-"}</td>
+    <td class="fine">${fine}</td>`;
+
+    document.querySelectorAll("#studentName,#studentId,#issueBookInput,#issueDate,#dueDate,#returnedDate").forEach(i=>i.value="");
+    document.getElementById("bookLocation").innerText="📍 Book Location: -";
+}
+</script>
+</body>
+</html>
